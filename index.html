@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DungeonDex Cards</title>
+    <style>
+      :root {
+        color: #20283a;
+        background: #f2f4f8;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      main {
+        width: min(100% - 2rem, 68rem);
+        margin: 0 auto;
+        padding: 2rem 0 4rem;
+      }
+
+      h1 {
+        margin: 0 0 0.35rem;
+        color: #17213a;
+        font-size: clamp(2rem, 5vw, 3rem);
+      }
+
+      #status {
+        margin: 0 0 1.75rem;
+        color: #5e687b;
+      }
+
+      #cards > section {
+        margin: 1.25rem 0;
+        padding: 1.25rem;
+        border: 1px solid #dfe4ed;
+        border-radius: 0.9rem;
+        background: #fff;
+        box-shadow: 0 0.25rem 1rem rgb(28 39 61 / 5%);
+      }
+
+      #cards > section > h2 {
+        margin: 0;
+        color: #304d87;
+        font-size: 1.4rem;
+      }
+
+      #cards > section > p {
+        margin: 0.15rem 0 0.75rem;
+        color: #69758a;
+        font-size: 0.9rem;
+      }
+
+      #cards > section > section {
+        padding: 1rem 0;
+        border-top: 1px solid #e8ebf1;
+      }
+
+      #cards > section > section:last-child {
+        padding-bottom: 0;
+      }
+
+      #cards h3 {
+        margin: 0 0 0.75rem;
+        color: #20283a;
+        font-size: 1.05rem;
+      }
+
+      dl {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+        gap: 0.75rem 1rem;
+        margin: 0;
+      }
+
+      dt {
+        color: #69758a;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      dd {
+        margin: 0.15rem 0 0;
+        overflow-wrap: anywhere;
+        font-weight: 600;
+      }
+
+      @media (max-width: 40rem) {
+        main {
+          width: min(100% - 1.25rem, 68rem);
+          padding-top: 1.25rem;
+        }
+
+        #cards > section {
+          padding: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>DungeonDex Cards</h1>
+      <p id="status" role="status">Loading cards...</p>
+      <div id="cards"></div>
+    </main>
+
+    <script>
+      const status = document.querySelector("#status");
+      const cardsContainer = document.querySelector("#cards");
+      const fieldLabels = {
+        num: "Card number",
+        name: "Name",
+        series: "Series",
+        type: "Type",
+        rarity: "Rarity",
+        tier: "Tier",
+        code: "Card code",
+        b62: "B62 code"
+      };
+
+      function addCardField(list, label, value) {
+        const term = document.createElement("dt");
+        term.textContent = label;
+
+        const description = document.createElement("dd");
+        description.textContent = value == null ? "" : String(value);
+
+        list.append(term, description);
+      }
+
+      function formatFieldLabel(field) {
+        if (fieldLabels[field]) {
+          return fieldLabels[field];
+        }
+
+        return field
+          .replace(/([a-z])([A-Z])/g, "$1 $2")
+          .replace(/[_-]+/g, " ")
+          .replace(/\b\w/g, (letter) => letter.toUpperCase());
+      }
+
+      function renderCards(cards) {
+        const groups = new Map();
+
+        for (const card of cards) {
+          const type = card.type || "Other";
+          if (!groups.has(type)) {
+            groups.set(type, []);
+          }
+          groups.get(type).push(card);
+        }
+
+        for (const [type, group] of groups) {
+          const section = document.createElement("section");
+          const heading = document.createElement("h2");
+          heading.textContent = `${type} cards`;
+          const count = document.createElement("p");
+          count.textContent = `${group.length} cards`;
+          section.append(heading, count);
+
+          for (const card of group) {
+            const cardSection = document.createElement("section");
+            const cardHeading = document.createElement("h3");
+            cardHeading.textContent = `#${card.num}: ${card.name || "Unnamed card"}`;
+
+            const details = document.createElement("dl");
+            for (const [field, value] of Object.entries(card)) {
+              addCardField(details, formatFieldLabel(field), value);
+            }
+
+            cardSection.append(cardHeading, details);
+            section.append(cardSection);
+          }
+
+          cardsContainer.append(section);
+        }
+
+        status.textContent = `${cards.length} cards loaded.`;
+      }
+
+      fetch("./cards.json")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Could not load cards.json (${response.status}).`);
+          }
+          return response.json();
+        })
+        .then((cards) => {
+          if (!Array.isArray(cards)) {
+            throw new Error("cards.json must contain a list of cards.");
+          }
+          renderCards(cards);
+        })
+        .catch((error) => {
+          status.textContent = `Unable to display cards: ${error.message}`;
+        });
+    </script>
+  </body>
+</html>
