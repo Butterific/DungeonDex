@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>DungeonDex Cards</title>
     <link rel="stylesheet" href="styles.css">
+    <script src="index.js" defer></script>
   </head>
   <body>
     <main>
@@ -12,97 +13,5 @@
       <p id="status" role="status">Loading cards...</p>
       <div id="cards"></div>
     </main>
-
-    <script>
-      const status = document.querySelector("#status");
-      const cardsContainer = document.querySelector("#cards");
-      const fieldLabels = {
-        num: "Card number",
-        name: "Name",
-        series: "Series",
-        type: "Type",
-        rarity: "Rarity",
-        tier: "Tier",
-        code: "Card code",
-        b62: "B62 code"
-      };
-
-      function addCardField(list, label, value) {
-        const term = document.createElement("dt");
-        term.textContent = label;
-
-        const description = document.createElement("dd");
-        description.textContent = value == null ? "" : String(value);
-
-        list.append(term, description);
-      }
-
-      function formatFieldLabel(field) {
-        if (fieldLabels[field]) {
-          return fieldLabels[field];
-        }
-
-        return field
-          .replace(/([a-z])([A-Z])/g, "$1 $2")
-          .replace(/[_-]+/g, " ")
-          .replace(/\b\w/g, (letter) => letter.toUpperCase());
-      }
-
-      function renderCards(cards) {
-        const groups = new Map();
-
-        for (const card of cards) {
-          const type = card.type || "Other";
-          if (!groups.has(type)) {
-            groups.set(type, []);
-          }
-          groups.get(type).push(card);
-        }
-
-        for (const [type, group] of groups) {
-          const section = document.createElement("section");
-          const heading = document.createElement("h2");
-          heading.textContent = `${type} cards`;
-          const count = document.createElement("p");
-          count.textContent = `${group.length} cards`;
-          section.append(heading, count);
-
-          for (const card of group) {
-            const cardSection = document.createElement("section");
-            const cardHeading = document.createElement("h3");
-            cardHeading.textContent = `#${card.num}: ${card.name || "Unnamed card"}`;
-
-            const details = document.createElement("dl");
-            for (const [field, value] of Object.entries(card)) {
-              addCardField(details, formatFieldLabel(field), value);
-            }
-
-            cardSection.append(cardHeading, details);
-            section.append(cardSection);
-          }
-
-          cardsContainer.append(section);
-        }
-
-        status.textContent = `${cards.length} cards loaded.`;
-      }
-
-      fetch("./cards.json")
-        .then((response) => {
-          if (!response.ok) {
-            throw new Error(`Could not load cards.json (${response.status}).`);
-          }
-          return response.json();
-        })
-        .then((cards) => {
-          if (!Array.isArray(cards)) {
-            throw new Error("cards.json must contain a list of cards.");
-          }
-          renderCards(cards);
-        })
-        .catch((error) => {
-          status.textContent = `Unable to display cards: ${error.message}`;
-        });
-    </script>
   </body>
 </html>
